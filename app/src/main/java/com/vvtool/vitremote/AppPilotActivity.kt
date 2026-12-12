@@ -1,3 +1,4 @@
+
 package com.vvtool.vitremote
 
 import android.app.Activity
@@ -70,7 +71,9 @@ class AppPilotActivity : Activity() {
         loadTimedOut = false
         progress.progress = 100
         progress.visibility = View.GONE
-        if (::errorPanel.isInitialized) errorPanel.visibility = View.GONE
+        if (::errorPanel.isInitialized) {
+            errorPanel.visibility = View.GONE
+        }
     }
 
     private fun showError(message: String) {
@@ -86,7 +89,11 @@ class AppPilotActivity : Activity() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, uri))
         } catch (_: Exception) {
-            Toast.makeText(this, "No app can open this link", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                "No app can open this link",
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -96,12 +103,15 @@ class AppPilotActivity : Activity() {
 
         val targetPackage = AppPilotPrefs.detectionTarget(this)
         val startUrl = AppPilotWebsiteConfig.websiteFor(this, targetPackage)
-        root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        root = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+        }
 
         web = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
             isFocusable = true
             isFocusableInTouchMode = true
+
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -118,120 +128,238 @@ class AppPilotActivity : Activity() {
                 defaultTextEncodingName = "UTF-8"
                 allowFileAccess = false
                 allowContentAccess = false
+
                 if (android.os.Build.VERSION.SDK_INT >= 21) {
-                    mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                    mixedContentMode =
+                        WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 }
             }
+
             CookieManager.getInstance().setAcceptCookie(true)
-            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+            CookieManager.getInstance()
+                .setAcceptThirdPartyCookies(this, true)
+
             webViewClient = object : WebViewClient() {
-                override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                override fun onPageStarted(
+                    view: WebView?,
+                    url: String?,
+                    favicon: android.graphics.Bitmap?
+                ) {
                     showLoading()
                 }
 
-                override fun onPageFinished(view: WebView?, url: String?) {
+                override fun onPageFinished(
+                    view: WebView?,
+                    url: String?
+                ) {
                     finishLoading()
                 }
 
-                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    request: WebResourceRequest?
+                ): Boolean {
                     val uri = request?.url ?: return false
                     val scheme = uri.scheme?.lowercase().orEmpty()
+
                     return when (scheme) {
                         "http", "https" -> false
                         "about", "blob", "data" -> false
-                        else -> { openExternal(uri); true }
+                        else -> {
+                            openExternal(uri)
+                            true
+                        }
                     }
                 }
 
                 @Suppress("DEPRECATION")
-                override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    url: String?
+                ): Boolean {
                     if (url.isNullOrBlank()) return false
+
                     val uri = Uri.parse(url)
+
                     return when (uri.scheme?.lowercase()) {
                         "http", "https", "about", "blob", "data" -> false
-                        else -> { openExternal(uri); true }
+                        else -> {
+                            openExternal(uri)
+                            true
+                        }
                     }
                 }
 
-                override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                override fun onReceivedError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    error: WebResourceError?
+                ) {
                     if (request?.isForMainFrame == true) {
                         finishLoading()
-                        showError("Unable to load page: ${error?.description ?: "network error"}")
+                        showError(
+                            "Unable to load page: ${
+                                error?.description ?: "network error"
+                            }"
+                        )
                     }
                 }
 
-                override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, errorResponse: android.webkit.WebResourceResponse?) {
+                override fun onReceivedHttpError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    errorResponse: android.webkit.WebResourceResponse?
+                ) {
                     if (request?.isForMainFrame == true) {
                         finishLoading()
-                        showError("Website returned HTTP ${errorResponse?.statusCode ?: "error"}. Tap to retry.")
+                        showError(
+                            "Website returned HTTP ${
+                                errorResponse?.statusCode ?: "error"
+                            }. Tap to retry."
+                        )
                     }
                 }
 
-                override fun onReceivedSslError(view: WebView?, handler: android.webkit.SslErrorHandler?, error: android.net.http.SslError?) {
+                override fun onReceivedSslError(
+                    view: WebView?,
+                    handler: android.webkit.SslErrorHandler?,
+                    error: android.net.http.SslError?
+                ) {
                     handler?.cancel()
                     finishLoading()
-                    showError("Secure connection failed. The certificate was not trusted; this page was blocked for your safety.")
+                    showError(
+                        "Secure connection failed. The certificate was not trusted; this page was blocked for your safety."
+                    )
                 }
             }
 
             webChromeClient = object : WebChromeClient() {
-                override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                    progress.progress = newProgress
-                    if (newProgress >= 100) finishLoading()
+                override fun onProgressChanged(
+                    view: WebView?,
+                    newProgress: Int
+                ) {
+                    // Explicitly reference the Activity property.
+                    this@AppPilotActivity.progress.progress = newProgress
+
+                    if (newProgress >= 100) {
+                        finishLoading()
+                    }
                 }
 
-                override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                override fun onJsAlert(
+                    view: WebView?,
+                    url: String?,
+                    message: String?,
+                    result: JsResult?
+                ): Boolean {
                     android.app.AlertDialog.Builder(this@AppPilotActivity)
                         .setMessage(message.orEmpty())
-                        .setPositiveButton(android.R.string.ok) { _, _ -> result?.confirm() }
-                        .setOnCancelListener { result?.cancel() }
+                        .setPositiveButton(android.R.string.ok) { _, _ ->
+                            result?.confirm()
+                        }
+                        .setOnCancelListener {
+                            result?.cancel()
+                        }
                         .show()
+
                     return true
                 }
 
-                override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                override fun onJsConfirm(
+                    view: WebView?,
+                    url: String?,
+                    message: String?,
+                    result: JsResult?
+                ): Boolean {
                     android.app.AlertDialog.Builder(this@AppPilotActivity)
                         .setMessage(message.orEmpty())
-                        .setPositiveButton(android.R.string.ok) { _, _ -> result?.confirm() }
-                        .setNegativeButton(android.R.string.cancel) { _, _ -> result?.cancel() }
-                        .setOnCancelListener { result?.cancel() }
+                        .setPositiveButton(android.R.string.ok) { _, _ ->
+                            result?.confirm()
+                        }
+                        .setNegativeButton(android.R.string.cancel) { _, _ ->
+                            result?.cancel()
+                        }
+                        .setOnCancelListener {
+                            result?.cancel()
+                        }
                         .show()
+
                     return true
                 }
 
-                override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
-                    if (view == null) { callback?.onCustomViewHidden(); return }
-                    if (customView != null) { callback?.onCustomViewHidden(); return }
+                override fun onShowCustomView(
+                    view: View?,
+                    callback: CustomViewCallback?
+                ) {
+                    if (view == null) {
+                        callback?.onCustomViewHidden()
+                        return
+                    }
+
+                    if (customView != null) {
+                        callback?.onCustomViewHidden()
+                        return
+                    }
+
                     customView = view
                     customViewCallback = callback
-                    root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+                    root.addView(
+                        view,
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                    )
+
                     applyImmersiveMode()
                 }
 
                 override fun onHideCustomView() {
-                    customView?.let { root.removeView(it) }
+                    customView?.let {
+                        root.removeView(it)
+                    }
+
                     customView = null
                     customViewCallback?.onCustomViewHidden()
                     customViewCallback = null
+
                     applyImmersiveMode()
                 }
 
-                override fun onCreateWindow(view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message?): Boolean {
-                    // A temporary popup WebView receives the new-window navigation, then forwards
-                    // its destination into the single visible full-screen WebView.
+                override fun onCreateWindow(
+                    view: WebView?,
+                    isDialog: Boolean,
+                    isUserGesture: Boolean,
+                    resultMsg: android.os.Message?
+                ): Boolean {
                     val message = resultMsg ?: return false
-                    val transport = message.obj as? WebView.WebViewTransport ?: return false
+                    val transport =
+                        message.obj as? WebView.WebViewTransport ?: return false
+
                     val popup = WebView(this@AppPilotActivity)
                     popup.settings.javaScriptEnabled = true
                     popup.settings.domStorageEnabled = true
+
                     popup.webViewClient = object : WebViewClient() {
-                        override fun onPageStarted(popupView: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                        override fun onPageStarted(
+                            popupView: WebView?,
+                            url: String?,
+                            favicon: android.graphics.Bitmap?
+                        ) {
                             if (!url.isNullOrBlank() && url != "about:blank") {
                                 web.loadUrl(url)
-                                popupView?.let { popupWindow -> popupWindow.post { popupWindow.stopLoading(); popupWindow.destroy() } }
+
+                                popupView?.let { popupWindow ->
+                                    popupWindow.post {
+                                        popupWindow.stopLoading()
+                                        popupWindow.destroy()
+                                    }
+                                }
                             }
                         }
                     }
+
                     transport.webView = popup
                     message.sendToTarget()
                     return true
@@ -239,13 +367,21 @@ class AppPilotActivity : Activity() {
             }
         }
 
-        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+        progress = ProgressBar(
+            this,
+            null,
+            android.R.attr.progressBarStyleHorizontal
+        ).apply {
             max = 100
             progress = 0
             isIndeterminate = false
             visibility = View.GONE
-            progressTintList = android.content.res.ColorStateList.valueOf(0xff36a3ff.toInt())
+            progressTintList =
+                android.content.res.ColorStateList.valueOf(
+                    0xff36a3ff.toInt()
+                )
         }
+
         errorPanel = TextView(this).apply {
             gravity = Gravity.CENTER
             textSize = 16f
@@ -256,13 +392,37 @@ class AppPilotActivity : Activity() {
             isClickable = true
         }
 
-        root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        root.addView(progress, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 5, Gravity.TOP))
-        root.addView(errorPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.addView(
+            web,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        root.addView(
+            progress,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                5,
+                Gravity.TOP
+            )
+        )
+
+        root.addView(
+            errorPanel,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+
         setContentView(root)
 
-        if (savedInstanceState != null && web.restoreState(savedInstanceState) != null) {
-            // Restored page and history; do not reload the configured start URL.
+        if (savedInstanceState != null &&
+            web.restoreState(savedInstanceState) != null
+        ) {
+            // Restored page and history; do not reload the configured URL.
         } else {
             web.loadUrl(startUrl)
         }
@@ -275,13 +435,17 @@ class AppPilotActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) applyImmersiveMode()
+
+        if (hasFocus) {
+            applyImmersiveMode()
+        }
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (customView != null) {
-            (web.webChromeClient as? WebChromeClient)?.onHideCustomView()
+            (web.webChromeClient as? WebChromeClient)
+                ?.onHideCustomView()
         } else if (::web.isInitialized && web.canGoBack()) {
             web.goBack()
         } else {
@@ -290,12 +454,16 @@ class AppPilotActivity : Activity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        if (::web.isInitialized) web.saveState(outState)
+        if (::web.isInitialized) {
+            web.saveState(outState)
+        }
+
         super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+
         if (::web.isInitialized) {
             (web.parent as? ViewGroup)?.removeView(web)
             web.stopLoading()
@@ -303,6 +471,7 @@ class AppPilotActivity : Activity() {
             web.webViewClient = WebViewClient()
             web.destroy()
         }
+
         super.onDestroy()
     }
 }
